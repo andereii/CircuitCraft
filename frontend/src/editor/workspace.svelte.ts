@@ -1,6 +1,7 @@
 import { Annunciator } from "./sound";
 import { LocalBus } from "../virtualIO";
 import {
+  cableColors,
   device,
   example,
   item,
@@ -214,16 +215,6 @@ export class Workspace {
     const multi = code >= 1912 && code <= 1916;
     const count = multi ? 3 : 1;
     const bundle = multi ? this.next++ : 0;
-    const colors: Record<number, string> = {
-      1906: "#3a87eb",
-      1907: "#8aab2b",
-      1908: "#de5050",
-      1909: "#6574b8",
-      1910: this.color,
-      1226: "#de5050",
-      1320: "#de5050",
-      1321: "#6574b8",
-    };
     const pin = (a: Pin, i: number): Pin => [a[0], a[1] + i];
     if (
       [start, end].some(
@@ -253,7 +244,7 @@ export class Workspace {
         A,
         B,
         width: code === 1916 ? 4 : this.thickness,
-        color: colors[code] ?? "",
+        color: code === 1910 ? this.color : (cableColors[code] ?? ""),
         horizontal: code === 1914 || code === 1915,
         bundle,
       });

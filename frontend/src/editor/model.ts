@@ -1,4 +1,5 @@
 import data from "./catalog.json";
+import { span, terminal } from "./terminals";
 export const groups = [
   ["Alimentación", "Power supply"],
   ["Fusibles y seccionadores", "Fuses & disconnects"],
@@ -36,6 +37,15 @@ export const toolCode = (c: number) =>
     1226, 1320, 1321, 1905, 1906, 1907, 1908, 1909, 1910, 1912, 1913, 1914,
     1915, 1916,
   ].includes(c);
+export const cableColors: Record<number, string> = {
+  1226: "#de5050",
+  1320: "#de5050",
+  1321: "#6574b8",
+  1906: "#3a87eb",
+  1907: "#8aab2b",
+  1908: "#de5050",
+  1909: "#6574b8",
+};
 export type Pin = [number, number];
 export type Wire = {
   A: Pin;
@@ -131,7 +141,7 @@ export function example(): Sheet {
     device(2, 304, "QF1", 156, 220),
     device(3, 403, "KM1", 156, 338),
     device(4, 308, "F1", 156, 458),
-    device(5, 501, "M1", 156, 590),
+    device(5, 501, "M1", 168, 590),
     device(6, 101, "L", 498, 94),
     device(7, 803, "S0", 498, 214),
     device(8, 802, "S1", 408, 350),
@@ -164,50 +174,14 @@ export function example(): Sheet {
   add(10, 1, 11, 0);
   return { title: "Marcha-paro.cc", parts, wires };
 }
-export function split(code: number, n: number) {
-  if (
-    [
-      101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 120,
-      1220, 1225, 1318, 1319, 1412, 1501, 1513, 1515, 1516,
-    ].includes(code)
-  )
-    return 0;
-  if (code === 514) return 1;
-  if (
-    item(code).group === 5 ||
-    [121, 1221, 1223, 1224, 1413, 1502, 1510, 1512, 1911, 1924].includes(code)
-  )
-    return n;
-  if ([1216, 1217, 1219].includes(code)) return 2;
-  if (code === 1218) return 3;
-  if (code === 1222) return 4;
-  if ([1406, 1409, 814, 815, 907].includes(code)) return code === 907 ? 2 : 1;
-  if (code >= 1201 && code <= 1414) return Math.max(0, n - 1);
-  if (code >= 701 && code < 900 && n === 3) return 1;
-  return Math.ceil(n / 2);
-}
-export function width(p: Part) {
-  const a = split(p.Code, p.labels.length);
-  return Math.max(
-    p.Code % 100 >= 21 && [17, 18].includes(item(p.Code).group)
-      ? 60 + ((p.Code % 100) - 21) * 30
-      : 66,
-    Math.max(a, p.labels.length - a) * 24,
-  );
-}
+export const width = (p: Part) => span(p.Code, p.labels.length);
+export const pinXY = (p: Part, i: number) =>
+  terminal(p.Code, p.labels.length, i);
 export function offset(p: Part, i: number) {
   const { x, y } = pinXY(p, i);
   const r = (p.angle * Math.PI) / 180;
   return {
     x: p.x + p.scale * (x * Math.cos(r) - y * Math.sin(r)),
     y: p.y + p.scale * (x * Math.sin(r) + y * Math.cos(r)),
-  };
-}
-export function pinXY(p: Part, i: number) {
-  const a = split(p.Code, p.labels.length);
-  if (p.Code === 102) return { x: 0, y: -40 };
-  return {
-    x: (i < a ? i - (a - 1) / 2 : i - a - (p.labels.length - a - 1) / 2) * 24,
-    y: i < a ? -40 : 40,
   };
 }

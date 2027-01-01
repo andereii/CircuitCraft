@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- Redraw the component symbols so every terminal lines up with its pole, coil or contact, and both ends of each pole face each other.
+- Give breakers, RCDs, thermal relays, surge limiters, limit switches, sensors, timers and sounders their own symbols instead of shared drawings.
+- Draw normally closed sensors as closed at rest during simulation, and place wire junctions exactly where the canvas is clicked.
+- Add Playwright tests for terminal alignment, lead contact and junction placement across the whole catalog.
+
 - Se incorporan 332 entradas en 19 grupos, con colocación, propiedades, cableado por bornes, giro y deshacer.
 - El esquema de marcha-paro funciona con un motor discreto en Go y WebAssembly. Incluye lógica, Ladder, GRAFCET, accionamientos y E/S virtual por banco.
 - Se define el contrato local de intercambio de señales v1 y se añaden pruebas de catálogo, simulación y circuitos completos.

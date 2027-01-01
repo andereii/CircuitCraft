@@ -3,6 +3,7 @@
   import { t, language } from "./i18n";
   import { groups, catalog } from "./editor/model";
   import Glyph from "./editor/Glyph.svelte";
+  import { span } from "./editor/terminals";
   import type { Workspace } from "./editor/workspace.svelte";
   let { w }: { w: Workspace } = $props();
   let query = $state("");
@@ -57,8 +58,11 @@
               w.pick(row.code);
             }}
           >
-            <svg aria-hidden="true" viewBox="-33 -26 66 52">
-              <Glyph code={row.code} />
+            {const size = $derived(
+              Math.min(120, span(row.code, row.pins.length)),
+            )}
+            <svg aria-hidden="true" viewBox="{-size / 2 - 3} -28 {size + 6} 56">
+              <Glyph code={row.code} w={size} reach={27} />
             </svg>
             <span>{row[$language]}</span>
           </button>
