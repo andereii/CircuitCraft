@@ -409,9 +409,11 @@
     <h3>
       {say("Estado", "State")} · {memory?.Fault
         ? say("Disparo", "Tripped")
-        : memory?.Active
-          ? "ON"
-          : "OFF"}
+        : memory && isProtection(c)
+          ? say("Cerrado", "Closed")
+          : memory?.Active
+            ? "ON"
+            : "OFF"}
     </h3>
     {#if memory?.Rate}<p>
         {memory.Rate}

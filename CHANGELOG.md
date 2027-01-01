@@ -7,6 +7,7 @@
 - Clear injected faults and held buttons when the simulation stops, the sheet changes or an edit is undone.
 - Stop trackpad and wheel gestures from dragging the whole window, and make canvas zoom proportional to the gesture.
 - Hold the simulation while a numeric field is incomplete instead of aborting it, and release buttons pressed with the keyboard on key up.
+- Show a protection as energized only while voltage reaches its poles, and describe its untripped state as closed.
 - Add Go and Playwright regression tests for protections, undo, numeric input, keyboard operation and scrolling.
 - Redraw the component symbols so every terminal lines up with its pole, coil or contact, and both ends of each pole face each other.
 - Give breakers, RCDs, thermal relays, surge limiters, limit switches, sensors, timers and sounders their own symbols instead of shared drawings.

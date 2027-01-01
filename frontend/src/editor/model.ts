@@ -47,6 +47,11 @@ export const isTransient = (c: number) =>
 export const isProtection = (c: number) =>
   (c > 200 && c < 314) ||
   ([17, 18].includes(Math.floor(c / 100)) && c % 100 >= 3 && c % 100 <= 6);
+/** Whether voltage reaches a power pole. Auxiliary contacts do not count. */
+export const isLive = (p: Part, signals: number[] = []) =>
+  signals
+    .slice(0, p.labels.length === 10 ? 6 : undefined)
+    .some((value) => value > 0);
 export const cableColors: Record<number, string> = {
   1226: "#de5050",
   1320: "#de5050",

@@ -173,3 +173,25 @@ test("deshacer no recupera un fallo de la simulación anterior", async ({
   await part(page, 8).click();
   await expect(part(page, 5)).toContainText("↻");
 });
+
+test("una protección sin tensión no se muestra encendida", async ({ page }) => {
+  await page.goto("/");
+  const color = (id: number) =>
+    part(page, id).evaluate(
+      (node) => (node.parentElement as unknown as SVGGElement).style.color,
+    );
+  const green = "var(--green)",
+    ink = "var(--ink)";
+  await start(page);
+  // The breaker is fed by the supply. The relay waits behind the contactor.
+  await expect.poll(() => color(2)).toBe(green);
+  expect(await color(4)).toBe(ink);
+  await part(page, 8).click();
+  await expect.poll(() => color(4)).toBe(green);
+  await part(page, 7).click();
+  await expect.poll(() => color(4)).toBe(ink);
+  expect(await color(2)).toBe(green);
+  await part(page, 4).click();
+  await part(page, 4).click();
+  await expect(page.locator(".inspector")).toContainText("Estado · Cerrado");
+});

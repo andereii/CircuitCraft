@@ -1,7 +1,9 @@
 <script lang="ts">
   import { language, t } from "../i18n";
   import {
+    isLive,
     isMomentary,
+    isProtection,
     item,
     width,
     offset,
@@ -227,7 +229,11 @@
         transform="translate({p.x} {p.y}) rotate({p.angle}) scale({p.scale})"
         style:color={s?.Fault
           ? "#f45259"
-          : s?.Active
+          : (
+                isProtection(p.Code)
+                  ? isLive(p, w.state.Signals[p.ID])
+                  : s?.Active
+              )
             ? "var(--green)"
             : "var(--ink)"}
       >
