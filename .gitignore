@@ -1,0 +1,60 @@
+# Go and Wails v3 (keep build/ for packaging assets and configuration)
+/bin/
+/tmp/
+/.task/
+*.exe
+*.test
+*.prof
+coverage.out
+coverage.html
+go.work
+go.work.sum
+/frontend/bindings/
+
+# Svelte, Vite, TypeScript, Tailwind and package managers
+node_modules/
+dist/
+dist-ssr/
+.svelte-kit/
+.vite/
+.vite-temp/
+.cache/
+.npm/
+.pnpm-store/
+.yarn/cache/
+.yarn/unplugged/
+*.tsbuildinfo
+*.local
+*.log
+
+# Vitest and Playwright
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Local configuration
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# SQLite runtime files
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite*-wal
+*.sqlite*-shm
+*.sqlite*-journal
+
+# Editors and operating systems
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/tasks.json
+*.swp
+.DS_Store
+Thumbs.db
+Desktop.ini

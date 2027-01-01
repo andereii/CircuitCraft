@@ -1,0 +1,287 @@
+@import "tailwindcss";
+.shell {
+  --panel: #fafbfc;
+  --bar: #f1f3f6;
+  --field: #fff;
+  --paper: white;
+  --line: #d7dce3;
+  --dots: #cdd4df;
+  --ink: #1b212a;
+  --green: #079345;
+  --tint: color-mix(in srgb, var(--accent) 15%, transparent);
+  background: var(--panel);
+  color: var(--ink);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font:
+    14px/1.4 "Segoe UI",
+    sans-serif;
+  user-select: none;
+}
+.dark {
+  color-scheme: dark;
+  --panel: #1c2026;
+  --bar: #232830;
+  --field: #292f37;
+  --paper: #121519;
+  --line: #383f48;
+  --dots: #404855;
+  --ink: #eef1f6;
+  --green: #29e488;
+}
+header,
+.tools,
+footer,
+.tabs,
+h2,
+h3,
+label,
+button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header,
+.tools,
+footer,
+.tabs,
+h2 {
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  min-height: 41px;
+}
+header {
+  gap: 1px;
+}
+button {
+  border-radius: 5px;
+  padding: 6px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:disabled {
+  opacity: 0.37;
+  cursor: default;
+}
+button:hover:not(:disabled) {
+  background: var(--line);
+}
+button.active {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+button:focus-visible,
+input:focus,
+select:focus {
+  outline: 2px solid var(--accent);
+}
+button .lucide {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.7;
+}
+.tools {
+  min-height: 48px;
+  gap: 5px;
+}
+.tools button {
+  height: 34px;
+}
+.tools .lucide {
+  width: 20px;
+  height: 20px;
+}
+small {
+  font-size: 13px;
+  opacity: 0.72;
+}
+i {
+  height: 21px;
+  width: 1px;
+  background: var(--line);
+  margin: 0 7px;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  background: var(--green);
+  border-radius: 50%;
+  margin-right: 4px;
+}
+.off {
+  background: #939aa3;
+}
+nav {
+  position: relative;
+}
+.popup {
+  position: absolute;
+  top: 100%;
+  z-index: 3;
+  width: 190px;
+  padding: 5px;
+  border-radius: 7px;
+  box-shadow: 0 8px 26px #0002;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.popup button {
+  width: 100%;
+}
+main {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+aside {
+  width: clamp(219px, 20vw, 308px);
+  overflow: auto;
+  scrollbar-width: thin;
+  border-right: 1px solid var(--line);
+}
+.inspector {
+  border: 0;
+  border-left: 1px solid var(--line);
+  width: clamp(238px, 21vw, 320px);
+}
+h2 {
+  font-size: 16px;
+  font-weight: 650;
+  justify-content: space-between;
+}
+h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.inspector section,
+dialog section {
+  padding: 19px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.symbol {
+  font-size: 22px;
+  background: var(--tint);
+  padding: 6px;
+  color: var(--accent);
+  border-radius: 6px;
+}
+label {
+  margin: 16px 0;
+}
+label:has(select),
+label:has(input:not([type="checkbox"])) {
+  justify-content: space-between;
+}
+input:not([type="checkbox"]),
+select {
+  width: 100%;
+  height: 33px;
+  border: 1px solid var(--dots);
+  background: var(--field);
+  border-radius: 5px;
+  padding: 0 8px;
+}
+label input:not([type="checkbox"]),
+select {
+  width: 57%;
+}
+input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+.row {
+  font-size: 13px;
+  width: 100%;
+  border: 1px solid var(--line);
+  margin-top: 4px;
+}
+article {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.tabs {
+  background: var(--bar);
+  padding: 0 6px;
+  align-items: end;
+  overflow-x: auto;
+}
+.tabs button {
+  height: 35px;
+  border-radius: 6px 6px 0 0;
+}
+.current {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-bottom: none;
+  font-weight: 600;
+}
+.paper {
+  flex: 1;
+  min-height: 0;
+  background: var(--paper);
+  overflow: hidden;
+}
+.sheet {
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+}
+.pan {
+  cursor: grab;
+}
+.pan .sheet {
+  pointer-events: none;
+}
+.gridlines {
+  background-image: radial-gradient(var(--dots) 0.85px, transparent 1px);
+}
+footer {
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  border-bottom: none;
+  min-height: 34px;
+}
+footer button {
+  padding: 5px;
+}
+dialog {
+  margin: auto;
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  width: 390px;
+  box-shadow: 0 15px 50px #0003;
+}
+dialog h2 {
+  padding: 10px 16px;
+}
+dialog section {
+  padding: 20px;
+}
+dialog p {
+  margin-top: 10px;
+  opacity: 0.85;
+}
+dialog::backdrop {
+  background: #090d1466;
+}
+@media (max-width: 1050px) {
+  header button {
+    padding: 5px;
+  }
+  .tools {
+    gap: 1px;
+  }
+  .tools button {
+    padding: 5px;
+  }
+  .tools small {
+    display: none;
+  }
+}
