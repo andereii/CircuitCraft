@@ -127,6 +127,9 @@
   }
   button {
     font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
     display: flex;
     flex-direction: column;
     gap: 5px;

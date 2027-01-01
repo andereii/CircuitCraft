@@ -38,3 +38,32 @@ test("idioma persistente sin alterar el circuito", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await expect(page.locator("dialog h2")).toContainText("Preferencias");
 });
+test("las etiquetas caben en la biblioteca en ambos idiomas", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const lang of ["es", "en"]) {
+    await page.getByTitle("Preferencias").click();
+    await page.locator("dialog select").first().selectOption(lang);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    for (const [width, height] of [
+      [900, 600],
+      [1400, 900],
+    ]) {
+      await page.setViewportSize({ width, height });
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme });
+        await expect(page.locator("aside details button")).toHaveCount(12);
+        const overflow = await page
+          .locator("aside, aside details button")
+          .evaluateAll((nodes) =>
+            nodes
+              .filter((n) => n.scrollWidth > n.clientWidth + 2)
+              .map((n) => n.textContent?.trim()),
+          );
+        expect(overflow).toEqual([]);
+      }
+    }
+  }
+});

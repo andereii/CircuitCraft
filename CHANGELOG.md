@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Las etiquetas largas de la biblioteca se ajustan al ancho disponible en los dos idiomas.
+
 - Preferencias permite cambiar entre español e inglés sin reiniciar y conserva el idioma elegido.
 
 - Se incorpora el prototipo del editor con biblioteca de símbolos, esquema SVG de marcha-paro e inspector de propiedades.
