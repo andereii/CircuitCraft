@@ -10,6 +10,7 @@
     type Wire,
   } from "./model";
   import type { Workspace } from "./workspace.svelte";
+  import { isJunction, isSupply } from "./terminals";
   import Glyph from "./Glyph.svelte";
   let { w }: { w: Workspace } = $props();
 
@@ -212,6 +213,7 @@
     {#each w.sheet.parts as p (p.ID)}
       {const s = $derived(w.state.States[p.ID])}
       {const size = $derived(width(p))}
+      {const height = $derived(isJunction(p.Code) ? 32 : 62)}
       <g
         transform="translate({p.x} {p.y}) rotate({p.angle}) scale({p.scale})"
         style:color={s?.Fault
@@ -242,37 +244,21 @@
           <title>{item(p.Code)[$language]} · {p.Ref}</title>
           <rect
             x={-size / 2 - 4}
-            y="-31"
+            y={-height / 2}
             width={size + 8}
-            height="62"
+            {height}
             fill={w.selected === p.ID ? "var(--tint)" : "transparent"}
             stroke={w.selected === p.ID ? "var(--accent)" : "transparent"}
             rx="3"
           />
-          {#each p.labels as _, i}
-            {const xy = $derived(pinXY(p, i))}
-            <line
-              x1={xy.x}
-              x2={xy.x}
-              y1={xy.y}
-              y2={Math.sign(xy.y) * (p.Code >= 101 && p.Code <= 113 ? 3 : 17)}
-              stroke="currentColor"
-              stroke-width="1.8"
-            />
-          {/each}
-          {#if item(p.Code).group === 5 && p.Code !== 514}
-            {#each p.labels as label, i}
-              {const xy = $derived(pinXY(p, i))}
-              <line
-                x1={xy.x}
-                y1="-17"
-                x2={xy.x * 0.4}
-                y2="-8"
-                stroke="currentColor"
-              />
-            {/each}
-          {/if}
-          <Glyph code={p.Code} state={s} w={size} color={p.color} />
+          <Glyph
+            code={p.Code}
+            labels={p.labels}
+            state={s}
+            value={p.Value}
+            color={p.color}
+            mark={p.Ref.replace(/\D/g, "")}
+          />
           {#if p.show}<text
               x={size / 2 + 10}
               y="1"
@@ -327,17 +313,19 @@
               stroke-width="1.8"
               fill={String(w.start) === String([p.ID, i])
                 ? "var(--accent)"
-                : "var(--paper)"}
+                : isJunction(p.Code)
+                  ? "currentColor"
+                  : "var(--paper)"}
             />
-            <text
-              x={xy.x + 6}
-              y={xy.y + 3}
-              font-size="9"
-              fill="var(--ink)"
-              pointer-events="none"
-            >
-              {label}
-            </text>
+            {#if !isJunction(p.Code) && !isSupply(p.Code)}<text
+                x={xy.x + 4}
+                y={Math.sign(xy.y) * 30 + 3}
+                font-size="8.5"
+                fill="var(--ink)"
+                pointer-events="none"
+              >
+                {label}
+              </text>{/if}
           </g>
         {/each}
       </g>
