@@ -1,41 +1,32 @@
 # CircuitCraft
 
-Alternativa didáctica a CADe_SIMU para Windows y Linux. Prototipo de escritorio en Go, Wails 3, Svelte 5, TypeScript y SVG. Los estados eléctricos son ilustrativos y las hojas son temporales.
+**English** · [Español](./README.es.md)
 
-El idioma se cambia en **Editar → Preferencias → Idioma** o **Edit → Preferences → Language**. La selección se guarda en el dispositivo.
+CircuitCraft is an educational desktop editor for electrical control circuits on Windows and Linux. It offers a modern alternative to CADe_SIMU, built with Go, Wails 3, Svelte 5, TypeScript and SVG.
 
-## Desarrollo
+> **Interface prototype.** Open the start-stop example, browse symbols and inspect components. Electrical states are illustrative. There is no simulation engine yet, and closing the app discards temporary sheets.
 
-Desde la raíz del repositorio en PowerShell, con Go y Node instalados:
+## Language and appearance
+
+Switch between English and Spanish in **Edit → Preferences → Language** (**Editar → Preferencias → Idioma**). The app remembers your choice locally. Choose light, dark or system theme. On Windows, you can also use the system accent color. Linux and the browser preview use CircuitCraft blue.
+
+## Build and run
+
+Use the Go version in [go.mod](./go.mod) and Node.js 26. Run the commands from the repository root. Build the frontend first so Go can embed its files.
+
+### Windows x64 · PowerShell
 
 ```powershell
 npm.cmd --prefix frontend ci
-npm.cmd --prefix frontend run dev
-```
-
-El navegador usa azul si no dispone de la integración nativa. En Windows el ejecutable consulta la paleta del usuario en modo de solo lectura. El ajuste se encuentra en Editar → Preferencias.
-
-## Compilar para Windows
-
-```powershell
 npm.cmd --prefix frontend run build
-go build -buildvcs=false -tags production -ldflags="-H windowsgui" -o bin/CircuitCraft.exe .
+go build -tags production -ldflags="-H windowsgui" -o bin/CircuitCraft.exe .
+.\bin\CircuitCraft.exe
 ```
 
-## Pruebas de interfaz
-
-```powershell
-Set-Location frontend
-$env:PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers"
-npx.cmd playwright install chromium --only-shell
-npx.cmd playwright test
-```
-
-## Linux (Ubuntu 24.04 x64)
-
-Usa Go según `go.mod` y Node.js 26. Wails requiere GTK4 y WebKitGTK 6.0. El acento de Windows es opcional y en Linux se usa el azul de CircuitCraft.
+### Linux x64 · Ubuntu 24.04
 
 ```bash
+sudo apt-get update
 sudo apt-get install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev
 npm --prefix frontend ci
 npm --prefix frontend run build
@@ -43,27 +34,58 @@ go build -tags production -o bin/CircuitCraft .
 ./bin/CircuitCraft
 ```
 
-## Contribuciones y CI
+## Development and tests
 
-Cada push y cada pull request deben añadir una viñeta descriptiva de al menos tres palabras bajo `## Sin publicar` en [CHANGELOG.md](CHANGELOG.md). Describe el efecto del cambio. También se aplica a documentación, pruebas y mantenimiento. Reordenar entradas o cambiar su puntuación no cuenta.
+After installing dependencies, run `npm --prefix frontend run dev` to preview the UI in a browser. In PowerShell, use `npm.cmd`.
 
-En pushes se compara el resultado con el estado anterior de la rama. En ramas nuevas se usa el ancestro común con main y en pull requests el ancestro común con la rama de destino. Se valida el conjunto de cambios, no cada commit individual.
+Run the Go checks after building the frontend. Playwright starts its own server on port 5187.
 
-Para comprobar una edición local antes de confirmarla, ejecuta desde la raíz:
-
-```powershell
+```sh
+go test ./...
+go vet ./...
 node --test .github/changelog.test.mjs
-node .github/changelog.mjs (git rev-parse HEAD)
 ```
 
-GitHub Actions espera a que pase el control del historial antes de iniciar la matriz de compilación. Cada sistema ejecuta las pruebas de interfaz y los controles de Go y publica su binario como artefacto de la ejecución.
+**Windows**
 
-## Vistas previstas
+```powershell
+Push-Location frontend
+$env:PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers"
+.\node_modules\.bin\playwright.cmd install chromium --only-shell
+.\node_modules\.bin\playwright.cmd test
+Pop-Location
+```
 
-- Inicio y proyectos. Añadir recientes, recuperación y plantillas a la hoja temporal.
-- Editor. Completar selección múltiple, cableado, propiedades por tipo y navegación entre hojas.
-- Biblioteca. Incorporar fichas de símbolos, terminales y contactos disponibles.
-- Simulación. Conectar los controles al motor y añadir avance por eventos e historial.
-- Diagnóstico. Vincular cada aviso al componente y su recorrido eléctrico.
-- Salida. Incorporar vista previa de impresión, escala, cajetín y exportación.
-- Preferencias y ayuda. Ampliar apariencia y atajos con unidades, accesibilidad y ejemplos guiados.
+**Linux**
+
+```bash
+(
+  cd frontend
+  ./node_modules/.bin/playwright install --with-deps chromium --only-shell
+  ./node_modules/.bin/playwright test
+)
+```
+
+## Contributing and CI
+
+Every push and pull request must add a new descriptive bullet of at least three words under `## Sin publicar` in [CHANGELOG.md](./CHANGELOG.md). This applies to documentation, tests and maintenance too. Changing punctuation or reordering existing entries does not count.
+
+CI checks the whole push against the previous branch tip. For new branches it uses the common ancestor with `main`. For pull requests it uses the common ancestor with the target branch. To check your working copy before committing, run the following command in PowerShell or Bash.
+
+```sh
+node .github/changelog.mjs $(git rev-parse HEAD)
+```
+
+[GitHub Actions](https://github.com/andereii/CircuitCraft/actions/workflows/ci.yml) runs the changelog check before either build. Each platform runs UI tests and Go checks, then uploads its binary as a workflow artifact.
+
+## Roadmap
+
+- Project templates, recent files and recovery.
+- Multi-selection, wiring, component properties and sheet navigation.
+- Symbol details, terminals and available contacts.
+- Event-driven simulation, stepping and history.
+- Diagnostics linked to components and electrical paths.
+- Print preview, scale, title blocks and export.
+- Units, accessibility, keyboard shortcuts and guided examples.
+
+[GNU General Public License v3.0](./LICENSE)

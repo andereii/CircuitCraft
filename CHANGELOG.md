@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- El README principal está en inglés y enlaza con la versión en español, con instrucciones equivalentes para ambos sistemas.
+
 - Las etiquetas largas de la biblioteca se ajustan al ancho disponible en los dos idiomas.
 
 - Preferencias permite cambiar entre español e inglés sin reiniciar y conserva el idioma elegido.
