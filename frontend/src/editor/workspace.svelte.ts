@@ -4,6 +4,8 @@ import {
   cableColors,
   device,
   example,
+  isProtection,
+  isTransient,
   item,
   reference,
   toolCode,
@@ -11,7 +13,7 @@ import {
   type Part,
   type Sheet,
 } from "./model";
-import { empty, step, initialize } from "./bridge";
+import { empty, hasValidNumbers, step, initialize } from "./bridge";
 const snap = (v: number) => Math.round(v / 12) * 12;
 export class Workspace {
   sheets = $state<Sheet[]>([example()]);
@@ -62,6 +64,11 @@ export class Workspace {
   }
   tick() {
     if (!this.ready) return;
+    // Hold virtual time instead of aborting while the user edits a number.
+    if (!hasValidNumbers(this.sheet.parts)) {
+      this.failure = "number";
+      return;
+    }
     try {
       this.state = step(this.sheet, this.state, {
         ...this.bus.sample(),
@@ -81,8 +88,11 @@ export class Workspace {
       this.running = false;
     }
   }
+  /** Ends the run. Faults and presses made during it do not outlive it. */
   stop() {
     this.running = false;
+    if (this.state.Time)
+      for (const p of this.sheet.parts) if (isTransient(p.Code)) p.On = false;
     this.state = empty();
     this.bus.publish(0, {});
     this.audio.reset();
@@ -105,9 +115,9 @@ export class Workspace {
     this.zoom = 100;
   }
   open(i: number) {
+    this.stop();
     this.index = i;
     this.cancel();
-    this.stop();
     this.fit();
     this.selected = 0;
     this.wire = -1;
@@ -120,12 +130,22 @@ export class Workspace {
     this.sheets.push({ title: name + ".cc", parts: [], wires: [] });
     this.open(this.sheets.length - 1);
   }
+  /** Sheet for the history, without the faults and presses of a live run. */
+  private snapshot() {
+    const { parts, ...sheet } = this.sheet;
+    return JSON.stringify({
+      ...sheet,
+      parts: parts.map((p) =>
+        this.state.Time && isTransient(p.Code) ? { ...p, On: false } : p,
+      ),
+    });
+  }
   history(back: boolean) {
     const from = back ? this.undo : this.redo,
       to = back ? this.redo : this.undo;
     const text = from.pop();
     if (!text) return;
-    to.push(JSON.stringify(this.sheet));
+    to.push(this.snapshot());
     this.sheets[this.index] = JSON.parse(text);
     this.cancel();
     this.selected = 0;
@@ -133,7 +153,7 @@ export class Workspace {
     this.stop();
   }
   save() {
-    const data = JSON.stringify(this.sheet);
+    const data = this.snapshot();
     if (data !== this.undo.at(-1)) {
       this.undo.push(data);
       if (this.undo.length > 80) this.undo.shift();
@@ -251,8 +271,23 @@ export class Workspace {
     }
     this.start = null;
   }
+  /** Clears a retained trip. It returns at once if its cause is still there. */
+  private rearm(p: Part) {
+    const memory = this.state.States[p.ID];
+    this.state = {
+      ...this.state,
+      States: {
+        ...this.state.States,
+        [p.ID]: { ...memory, Fault: false, Latched: false },
+      },
+    };
+  }
+  needsRearm(p: Part) {
+    return isProtection(p.Code) && !p.On && !!this.state.States[p.ID]?.Fault;
+  }
   operate(p: Part) {
-    if (p.Code === 814 || p.Code === 815) p.Value = (p.Value + 1) % 3;
+    if (this.needsRearm(p)) this.rearm(p);
+    else if (p.Code === 814 || p.Code === 815) p.Value = (p.Value + 1) % 3;
     else if (p.Code === 1225) p.Value = (p.Value + 1) % 16;
     else if (p.Code === 1719 || p.Code === 1819) p.Value ^= 1;
     else if (

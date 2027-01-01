@@ -1,4 +1,15 @@
 @import "tailwindcss";
+/* The window is an application frame: only its panels scroll, never the page. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+aside,
+.tabs {
+  overscroll-behavior: contain;
+}
 .shell {
   --panel: #fafbfc;
   --bar: #f1f3f6;

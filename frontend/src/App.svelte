@@ -81,6 +81,9 @@
             frame: en
               ? "Invalid simulation data"
               : "Datos de simulación no válidos",
+            number: en
+              ? "Enter a whole number to continue"
+              : "Introduce un número entero para continuar",
             short: en ? "Short circuit" : "Cortocircuito",
             unstable: en ? "Unstable circuit" : "Circuito inestable",
             pins: en
@@ -174,6 +177,18 @@
   }
   function changeZoom(n: number) {
     w.zoom = Math.min(300, Math.max(30, w.zoom + n));
+  }
+  let pendingZoom = 0;
+  /** A mouse notch zooms 10 %. A trackpad sends many small deltas to add up. */
+  function wheel(e: WheelEvent) {
+    e.preventDefault();
+    const pixels = e.deltaMode ? e.deltaY * 33 : e.deltaY;
+    // Chromium reports a pinch as Ctrl plus the wheel, with smaller deltas.
+    const percent = e.ctrlKey ? pixels : pixels / 10;
+    pendingZoom -= Math.max(-10, Math.min(10, percent));
+    const whole = Math.trunc(pendingZoom);
+    pendingZoom -= whole;
+    if (whole) changeZoom(whole);
   }
   function key(e: KeyboardEvent) {
     if (
@@ -347,7 +362,7 @@
           (12 * w.zoom) / 100 +
           "px"}
         style:background-position={w.dx + "px " + w.dy + "px"}
-        onwheel={(e) => changeZoom(e.deltaY > 0 ? -10 : 10)}
+        onwheel={wheel}
       >
         <div
           class="sheet"

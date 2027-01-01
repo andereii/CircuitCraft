@@ -37,6 +37,16 @@ export const toolCode = (c: number) =>
     1226, 1320, 1321, 1905, 1906, 1907, 1908, 1909, 1910, 1912, 1913, 1914,
     1915, 1916,
   ].includes(c);
+/** Contacts that spring back when released. */
+export const isMomentary = (c: number) =>
+  [801, 802, 803, 804, 805, 1716, 1816].includes(c);
+/** Inputs that belong to a run: injected faults, surges and held buttons. */
+export const isTransient = (c: number) =>
+  isMomentary(c) || isProtection(c) || c === 314 || c === 315;
+/** Devices that open on a fault and need rearming after a short circuit. */
+export const isProtection = (c: number) =>
+  (c > 200 && c < 314) ||
+  ([17, 18].includes(Math.floor(c / 100)) && c % 100 >= 3 && c % 100 <= 6);
 export const cableColors: Record<number, string> = {
   1226: "#de5050",
   1320: "#de5050",

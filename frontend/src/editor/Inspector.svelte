@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t, language } from "../i18n";
-  import { item } from "./model";
+  import { isProtection, item } from "./model";
   import type { Workspace } from "./workspace.svelte";
   import { Trash2, RotateCw, LocateFixed } from "@lucide/svelte";
   let { w }: { w: Workspace } = $props();
@@ -428,10 +428,22 @@
           if (p) w.operate(p);
         }}
       >
-        {g === 2 || g === 3
-          ? say("Alternar fallo", "Toggle fault")
-          : say("Accionar", "Operate")} · {p.On ? "1" : "0"}
+        {#if w.needsRearm(p)}
+          {g === 2
+            ? say("Sustituir fusible", "Replace fuse")
+            : say("Rearmar", "Rearm")}
+        {:else}
+          {isProtection(c) || g === 3
+            ? say("Alternar fallo", "Toggle fault")
+            : say("Accionar", "Operate")} · {p.On ? "1" : "0"}
+        {/if}
       </button>
+      {#if w.needsRearm(p) && p.Limit > 0 && p.Value >= p.Limit}<small>
+          {say(
+            "El valor introducido alcanza el límite. Redúcelo para volver a cerrar.",
+            "The entered value reaches the limit. Lower it to close again.",
+          )}
+        </small>{/if}
     {/if}
     {#each w.sheet.parts.filter((other) => other.ID !== p?.ID && other.Ref === p?.Ref) as other}
       <button class="row" onclick={() => (w.selected = other.ID)}>

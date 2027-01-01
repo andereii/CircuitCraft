@@ -28,7 +28,9 @@ type Part struct {
 type Pin [2]int
 type Wire struct{ A, B Pin }
 type Memory struct {
-	Active, Prev, Reset, Fault                  bool
+	Active, Prev, Reset, Fault bool
+	// Latched keeps a protection open until the caller clears it.
+	Latched                                     bool
 	Age, Count, Position, Direction, Bits, Rate int
 }
 type Snapshot struct {

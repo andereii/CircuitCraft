@@ -1,7 +1,8 @@
-import type { Sheet } from "./model";
+import type { Part, Sheet } from "./model";
 export type Memory = {
   Active: boolean;
   Fault: boolean;
+  Latched: boolean;
   Count: number;
   Position: number;
   Direction: number;
@@ -37,6 +38,25 @@ export async function initialize() {
   const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
   void go.run(instance);
 }
+const numeric = [
+  "Bank",
+  "Mask",
+  "Delay",
+  "Off",
+  "Limit",
+  "Value",
+  "Days",
+] as const;
+/** False while a number is being typed, for example when its field is empty. */
+export const hasValidNumbers = (
+  parts: Pick<Part, (typeof numeric)[number]>[],
+) =>
+  parts.every((part) =>
+    numeric.every(
+      (key) =>
+        Number.isSafeInteger(part[key]) && Math.abs(part[key]) <= 10000000,
+    ),
+  );
 export function step(
   sheet: Sheet,
   Previous: Snapshot,
@@ -78,21 +98,7 @@ export function step(
       Pins: labels.length,
     }),
   );
-  for (const part of Parts) {
-    for (const key of [
-      "Bank",
-      "Mask",
-      "Delay",
-      "Off",
-      "Limit",
-      "Value",
-      "Days",
-    ] as const) {
-      const value = part[key];
-      if (!Number.isSafeInteger(value) || Math.abs(value) > 10000000)
-        throw Error("frame");
-    }
-  }
+  if (!hasValidNumbers(Parts)) throw Error("frame");
   const result = JSON.parse(
     window.circuitCraftStep(
       JSON.stringify({
