@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./i18n";
   let {
     selected = $bindable(),
     running,
@@ -18,7 +19,7 @@
   viewBox="0 0 660 640"
   class="drawing"
   style:transform={"scale(" + zoom / 100 + ")"}
-  aria-label="Ejemplo de arranque directo"
+  aria-label={$t("Ejemplo de arranque directo")}
 >
   <defs>
     <circle id="pin" r="4" fill="var(--paper)" />
@@ -33,7 +34,9 @@
     font-weight="600"
     letter-spacing="4"
   >
-    <text x="172" y="44">POTENCIA</text><text x="466" y="44">MANDO</text>
+    <text x="172" y="44">{$t("POTENCIA")}</text><text x="466" y="44">
+      {$t("MANDO")}
+    </text>
   </g>
   <g
     stroke="currentColor"
@@ -89,19 +92,13 @@
       N
     </text>
     {#each [["QF1", 172, 208, 180, 64, 76, 214], ["KM1", 172, 330, 180, 66, 76, 336], ["F1", 172, 447, 180, 66, 76, 453], ["M1", 172, 563, 120, 120, 90, 570], ["S0", 466, 201, 54, 64, 429, 198], ["S1", 388, 351, 76, 72, 342, 348], ["13–14", 544, 351, 60, 72, 581, 348], ["Bobina", 466, 520, 104, 68, 0, 0]] as item}
-      {const [id, x, y, w, h, tx, ty] = $derived(item as [
-        string,
-        number,
-        number,
-        number,
-        number,
-        number,
-        number,
-      ])}
+      {const [id, x, y, w, h, tx, ty] = $derived(
+        item as [string, number, number, number, number, number, number],
+      )}
       <g
         role="button"
         tabindex="0"
-        aria-label={id}
+        aria-label={$t(id)}
         onclick={() => (selected = id)}
         onkeydown={(e) => {
           if (e.key === "Enter") selected = id;
@@ -113,9 +110,9 @@
             {id === "KM1" || id === "13–14" ? ref : id}
             <tspan x={tx} dy="19">
               {id === "S0"
-                ? "(Paro)"
+                ? $t("(Paro)")
                 : id === "S1"
-                  ? "(Marcha)"
+                  ? $t("(Marcha)")
                   : id === "13–14"
                     ? "13–14"
                     : ""}

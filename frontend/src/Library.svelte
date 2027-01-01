@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "./i18n";
   import { Search, ChevronDown } from "@lucide/svelte";
   let { pick }: { pick: (name: string) => void } = $props();
   let query = $state("");
@@ -29,22 +30,22 @@
       .toLowerCase();
 </script>
 
-<h2>Componentes</h2>
+<h2>{$t("Componentes")}</h2>
 <div class="search">
   <Search size={16} /><input
-    placeholder="Buscar componente"
+    placeholder={$t("Buscar componente")}
     type="search"
     bind:value={query}
   />
 </div>
 {#each groups as [name, items], i}
-  {#if items.some((item) => clean(name + item).includes(clean(query)))}
+  {#if items.some( (item) => clean($t(name) + " " + $t(item)).includes(clean(query)) )}
     <details open>
-      <summary><ChevronDown size={15} />{name}</summary>
+      <summary><ChevronDown size={15} />{$t(name)}</summary>
       <div class="grid grid-cols-3 gap-2 p-3">
         {#each items as item, j}
           {const k = $derived(i * 3 + j)}
-          {#if clean(name + item).includes(clean(query))}
+          {#if clean($t(name) + " " + $t(item)).includes(clean(query))}
             <button onclick={() => pick(item)}>
               <svg
                 viewBox="0 0 50 50"
@@ -84,7 +85,7 @@
                     r="3"
                     fill="var(--panel)"
                   /><circle cx="38" cy="31" r="3" fill="var(--panel)" />{/if}
-              </svg>{item}
+              </svg>{$t(item)}
             </button>
           {/if}
         {/each}
@@ -92,10 +93,10 @@
     </details>
   {/if}
 {/each}
-{#if !groups.some( ([name, items]) => items.some( (item) => clean(name + item).includes(clean(query)) ) )}<p
+{#if !groups.some( ([name, items]) => items.some( (item) => clean($t(name) + " " + $t(item)).includes(clean(query)) ) )}<p
     class="p-4"
   >
-    Sin resultados
+    {$t("Sin resultados")}
   </p>{/if}
 
 <style>

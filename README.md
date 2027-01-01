@@ -2,6 +2,8 @@
 
 Alternativa didáctica a CADe_SIMU para Windows y Linux. Prototipo de escritorio en Go, Wails 3, Svelte 5, TypeScript y SVG. Los estados eléctricos son ilustrativos y las hojas son temporales.
 
+El idioma se cambia en **Editar → Preferencias → Idioma** o **Edit → Preferences → Language**. La selección se guarda en el dispositivo.
+
 ## Desarrollo
 
 Desde la raíz del repositorio en PowerShell, con Go y Node instalados:

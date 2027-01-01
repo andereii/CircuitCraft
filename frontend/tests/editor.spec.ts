@@ -5,7 +5,7 @@ test("editor, temas y acento", async ({ page }) => {
   );
   await page.goto("/");
   await page.getByTitle("Preferencias").click();
-  await page.locator("dialog select").selectOption("Oscuro");
+  await page.getByRole("combobox", { name: /^Tema/ }).selectOption("Oscuro");
   await page.getByText("Usar el color de acento de Windows").click();
   await page.reload();
   await expect(page.locator(".shell")).toHaveClass(/dark/);
@@ -20,4 +20,21 @@ test("editor, temas y acento", async ({ page }) => {
   await page.getByPlaceholder("Mi circuito").fill("Prueba");
   await page.getByText("Crear hoja").click();
   await expect(page.locator(".tabs")).toContainText("Prueba.cc");
+});
+test("idioma persistente sin alterar el circuito", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel(/^Referencia/).fill("KM7");
+  await page.getByTitle("Preferencias").click();
+  await page.getByRole("combobox", { name: /^Idioma/ }).selectOption("en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.getByTitle("Close").click();
+  await expect(page.getByLabel(/^Reference/)).toHaveValue("KM7");
+  await expect(page.locator(".drawing")).toContainText("CONTROL");
+  await page.getByPlaceholder("Search components").fill("lamp");
+  await expect(page.getByRole("button", { name: "Lamp" })).toBeVisible();
+  await page.reload();
+  await page.getByTitle("Preferences").click();
+  await page.getByRole("combobox", { name: /^Language/ }).selectOption("es");
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page.locator("dialog h2")).toContainText("Preferencias");
 });
