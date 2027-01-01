@@ -58,3 +58,4 @@ playwright/.cache/
 .DS_Store
 Thumbs.db
 Desktop.ini
+/frontend/public/engine/

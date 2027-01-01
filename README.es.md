@@ -4,7 +4,9 @@
 
 CircuitCraft es un editor de escritorio para aprender automatismos eléctricos en Windows y Linux. Es una alternativa didáctica a CADe_SIMU desarrollada con Go, Wails 3, Svelte 5, TypeScript y SVG.
 
-> **Prototipo de interfaz.** Abre el ejemplo de marcha-paro, explora los símbolos e inspecciona los componentes. Los estados eléctricos son ilustrativos. Todavía no hay motor de simulación y las hojas temporales se pierden al cerrar la aplicación.
+**Simulación local.** Inicia el ejemplo, pulsa S1 y suéltalo. KM1 mantiene el circuito hasta que pulses S0. La biblioteca bilingüe contiene 332 entradas en 19 grupos, incluidas 18 herramientas de cableado. Las hojas son temporales. El modelo discreto admite E/S virtuales, sin calcular corrientes físicas ni conectar equipos.
+
+[Guía de simulación](docs/simulacion.md) · [E/S virtual v1](docs/virtual-io.md) · [Catálogo](frontend/src/editor/catalog.json)
 
 ## Idioma y apariencia
 
@@ -81,9 +83,9 @@ node .github/changelog.mjs $(git rev-parse HEAD)
 ## Próximos pasos
 
 - Plantillas, archivos recientes y recuperación de proyectos.
-- Selección múltiple, cableado, propiedades por componente y navegación entre hojas.
+- Selección múltiple y enrutamiento automático de cables.
 - Fichas de símbolos, terminales y contactos disponibles.
-- Simulación por eventos, ejecución paso a paso e historial.
+- Historial de eventos y adaptadores de transporte para plantas virtuales.
 - Diagnósticos vinculados a componentes y recorridos eléctricos.
 - Vista previa de impresión, escala, cajetín y exportación.
 - Unidades, accesibilidad, atajos de teclado y ejemplos guiados.

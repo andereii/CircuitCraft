@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "svelte-check --tsconfig ./tsconfig.json && vite build"
+    "build": "svelte-check --tsconfig ./tsconfig.json && vite build",
+    "prebuild": "node build-engine.mjs",
+    "predev": "node build-engine.mjs"
   },
   "dependencies": {
     "@lucide/svelte": "^1.98.0",

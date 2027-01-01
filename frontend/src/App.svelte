@@ -6,7 +6,7 @@
     MousePointer2,
     Hand,
     Slash,
-    Type,
+    StepForward,
     Grid3X3,
     Settings,
     Pause,
@@ -26,7 +26,10 @@
     Maximize,
     Activity,
   } from "@lucide/svelte";
-  import Diagram from "./Diagram.svelte";
+  import Canvas from "./editor/Canvas.svelte";
+  import Inspector from "./editor/Inspector.svelte";
+  import { Workspace } from "./editor/workspace.svelte";
+  import { item } from "./editor/model";
   import Library from "./Library.svelte";
   let theme = $state(localStorage.theme || "Sistema"),
     auto = $state(localStorage.auto === "true"),
@@ -60,38 +63,55 @@
       media.removeEventListener("change", update);
     };
   });
-  let selected = $state("Bobina"),
-    ref = $state("KM1"),
-    label = $state(true),
-    voltage = $state("230 V CA");
-  let zoom = $state(100),
-    grid = $state(true),
-    left = $state(true),
+
+  const w = new Workspace();
+  let left = $state(true),
     right = $state(true),
-    tool = $state("Seleccionar"),
-    mode = $state("En simulación");
-  let menu = $state(""),
+    menu = $state(""),
     modal = $state(""),
-    dialog: HTMLDialogElement,
-    example = $state(true),
-    project = $state("Sin título"),
-    draft = $state(""),
-    notice = $state("");
-  let dx = $state(0),
-    dy = $state(0);
-  const names: Record<string, string> = {
-    Bobina: "Bobina de contactor",
-    KM1: "Contactor de potencia",
-    "13–14": "Contacto auxiliar NA",
-    M1: "Motor trifásico",
-    F1: "Relé térmico",
-    QF1: "Interruptor tripolar",
-    S0: "Pulsador de paro",
-    S1: "Pulsador de marcha",
-  };
+    draft = $state("");
+  let dialog: HTMLDialogElement;
+  const en = $derived($language === "en");
+  const status = $derived(
+    w.failure
+      ? ((
+          {
+            condition: en ? "Invalid condition" : "Condición no válida",
+            audio: en ? "Audio unavailable" : "Sonido no disponible",
+            frame: en
+              ? "Invalid simulation data"
+              : "Datos de simulación no válidos",
+            short: en ? "Short circuit" : "Cortocircuito",
+            unstable: en ? "Unstable circuit" : "Circuito inestable",
+            pins: en
+              ? "Three consecutive pins required"
+              : "Se necesitan tres bornes consecutivos",
+            engine: en ? "Engine unavailable" : "Motor no disponible",
+          } as Record<string, string>
+        )[w.failure] ?? w.failure)
+      : w.start
+        ? en
+          ? "Choose destination"
+          : "Selecciona el destino"
+        : (w.hint?.[$language] ??
+          (w.tool === "wire" ? item(w.cable)[$language] : "")),
+  );
+  const mode = $derived(
+    w.running ? "En simulación" : w.state.Time ? "En pausa" : "Edición",
+  );
+  onMount(() => {
+    void w.load();
+    const timer = setInterval(() => {
+      if (w.running) w.tick();
+    }, 50);
+    return () => {
+      clearInterval(timer);
+      w.audio.close();
+    };
+  });
   const menus: Record<string, string[]> = {
     Archivo: ["Nuevo proyecto", "Abrir ejemplo", "Exportar"],
-    Editar: ["Preferencias"],
+    Editar: ["Deshacer", "Rehacer", "Preferencias"],
     Ver: [
       "Componentes",
       "Propiedades",
@@ -99,7 +119,7 @@
       "Ajustar vista",
       "Diagnóstico",
     ],
-    Insertar: ["Biblioteca", "Cable", "Texto"],
+    Insertar: ["Biblioteca", "Cable"],
     Simulación: ["Iniciar", "Pausar", "Detener"],
     Ayuda: ["Atajos de teclado", "Acerca de CircuitCraft"],
   };
@@ -108,21 +128,12 @@
     modal = title;
     dialog.showModal();
   }
-  function fit() {
-    zoom = 100;
-    dx = dy = 0;
-  }
+
   function run(action: string) {
     menu = "";
     switch (action) {
       case "Abrir ejemplo":
-        example = true;
-        selected = "Bobina";
-        mode = "En simulación";
-        fit();
-        break;
-      case "Biblioteca":
-        left = true;
+        w.open(0);
         break;
       case "Componentes":
         left = !left;
@@ -130,37 +141,39 @@
       case "Propiedades":
         right = !right;
         break;
+      case "Biblioteca":
+        left = true;
+        break;
       case "Rejilla":
-        grid = !grid;
+        w.grid = !w.grid;
         break;
       case "Ajustar vista":
-        fit();
-        break;
-      case "Iniciar":
-      case "Pausar":
-      case "Detener":
-        if (example)
-          mode =
-            action === "Iniciar"
-              ? "En simulación"
-              : action === "Pausar"
-                ? "En pausa"
-                : "Edición";
+        w.fit();
         break;
       case "Cable":
-      case "Texto":
-        pick(action);
+        w.pick(1905);
+        break;
+      case "Iniciar":
+        if (!w.running) w.toggle();
+        break;
+      case "Pausar":
+        w.running = false;
+        break;
+      case "Detener":
+        w.stop();
+        break;
+      case "Deshacer":
+        w.history(true);
+        break;
+      case "Rehacer":
+        w.history(false);
         break;
       default:
         show(action);
     }
   }
-  function pick(name: string) {
-    tool = name;
-    notice = ["Seleccionar", "Mover"].includes(name) ? "" : name;
-  }
   function changeZoom(n: number) {
-    zoom = Math.min(250, Math.max(40, zoom + n));
+    w.zoom = Math.min(300, Math.max(30, w.zoom + n));
   }
   function key(e: KeyboardEvent) {
     if (
@@ -169,14 +182,23 @@
       e.target instanceof HTMLSelectElement
     )
       return;
+    if (e.ctrlKey && ["z", "y"].includes(e.key)) {
+      e.preventDefault();
+      w.history(e.key === "z");
+      return;
+    }
     if (e.key === "Escape") {
       menu = "";
-      pick("Seleccionar");
+      w.cancel();
     }
-    if (e.key === "0") fit();
-    if (e.key === "g") grid = !grid;
-    if (e.key === "h") pick("Mover");
-    if (e.key === "v") pick("Seleccionar");
+    if (e.key === "Delete") w.remove();
+    if (e.key === "0") w.fit();
+    if (e.key === "g") w.grid = !w.grid;
+    if (e.key === "h") {
+      w.cancel();
+      w.tool = "pan";
+    }
+    if (e.key === "v") w.cancel();
   }
 </script>
 
@@ -220,70 +242,97 @@
       <Settings />
     </button>
   </header>
+
   <section class="tools">
-    <button disabled title={$t("Deshacer")}><Undo2 /></button><button
-      disabled
+    <button
+      title={$t("Deshacer")}
+      disabled={!w.undo.length}
+      onclick={() => w.history(true)}
+    >
+      <Undo2 />
+    </button>
+    <button
       title={$t("Rehacer")}
+      disabled={!w.redo.length}
+      onclick={() => w.history(false)}
     >
       <Redo2 />
     </button><i></i>
-    {#each [["Seleccionar", MousePointer2], ["Mover", Hand], ["Cable", Slash], ["Texto", Type]] as pair}
-      {const Icon = $derived(pair[1] as typeof Hand)}
-      <button
-        title={$t(String(pair[0]))}
-        class={[{ active: tool === pair[0] }]}
-        onclick={() => pick(String(pair[0]))}
-      >
-        <Icon />
-      </button>
-    {/each}
-    <button disabled title={$t("Girar")}><RotateCw /></button><i></i>
     <button
-      class={[{ active: grid }]}
+      title={$t("Seleccionar")}
+      class={{ active: w.tool === "select" }}
+      onclick={() => w.cancel()}
+    >
+      <MousePointer2 />
+    </button>
+    <button
+      title={$t("Mover")}
+      class={{ active: w.tool === "pan" }}
+      onclick={() => {
+        w.cancel();
+        w.tool = "pan";
+      }}
+    >
+      <Hand />
+    </button>
+    <button
+      title={$t("Cable")}
+      class={{ active: w.tool === "wire" }}
+      onclick={() => w.pick(1905)}
+    >
+      <Slash />
+    </button>
+    <button
+      title={$t("Girar")}
+      disabled={!w.part}
+      onclick={() => {
+        if (w.part) {
+          w.save();
+          w.part.angle = (w.part.angle + 90) % 360;
+        }
+      }}
+    >
+      <RotateCw />
+    </button><i></i>
+    <button
       title={$t("Rejilla")}
-      onclick={() => (grid = !grid)}
+      class={{ active: w.grid }}
+      onclick={() => (w.grid = !w.grid)}
     >
       <Grid3X3 />
     </button>
-    <span class="grow"></span>
-    <small>{$t("Vista previa")}</small><i></i><span
-      class={["dot", { off: mode !== "En simulación" }]}
-    ></span>{$t(mode)}
+    <span class="grow"></span><small>
+      {(w.state.Time / 1000).toFixed(2)} s
+    </small><i></i>
+    <span class={["dot", { off: !w.running }]}></span>{$t(mode)}
     <button
-      disabled={!example}
-      title={$t(mode === "En simulación" ? "Pausar" : "Iniciar")}
-      onclick={() => run(mode === "En simulación" ? "Pausar" : "Iniciar")}
+      disabled={!w.ready}
+      title={$t(w.running ? "Pausar" : "Iniciar")}
+      onclick={() => w.toggle()}
     >
-      {#if mode === "En simulación"}<Pause />{:else}<Play />{/if}
+      {#if w.running}<Pause />{:else}<Play />{/if}
     </button>
     <button
-      title={$t("Detener")}
-      disabled={!example}
-      onclick={() => run("Detener")}
+      disabled={!w.ready || w.running}
+      title={en ? "Step 50 ms" : "Paso de 50 ms"}
+      onclick={() => w.tick()}
     >
-      <Square size={15} color="#e45c60" fill="#e45c60" />
+      <StepForward />
+    </button>
+    <button title={$t("Detener")} onclick={() => w.stop()}>
+      <Square color="#e45c60" fill="#e45c60" />
     </button>
   </section>
   <main>
-    {#if left}<aside><Library {pick} /></aside>{/if}
+    {#if left}<aside><Library {w} /></aside>{/if}
     <article>
       <div class="tabs">
-        <button
-          class={[{ current: example }]}
-          onclick={() => run("Abrir ejemplo")}
-        >
-          {$t("Marcha-paro.cc")}
-        </button>
-        {#if !example || project !== "Sin título"}<button
-            class={[{ current: !example }]}
-            onclick={() => {
-              example = false;
-              mode = "Edición";
-              fit();
-            }}
+        {#each w.sheets as sheet, i}<button
+            class={{ current: w.index === i }}
+            onclick={() => w.open(i)}
           >
-            {project}.cc
-          </button>{/if}
+            {i === 0 ? $t(sheet.title) : sheet.title}
+          </button>{/each}
         <button
           title={$t("Nuevo proyecto")}
           onclick={() => show("Nuevo proyecto")}
@@ -292,126 +341,43 @@
         </button>
       </div>
       <div
-        class={["paper", { gridlines: grid, pan: tool === "Mover" }]}
-        style:background-size={(16 * zoom) / 100 +
+        class={["paper", { gridlines: w.grid }]}
+        style:background-size={(12 * w.zoom) / 100 +
           "px " +
-          (16 * zoom) / 100 +
+          (12 * w.zoom) / 100 +
           "px"}
-        style:background-position={dx + "px " + dy + "px"}
+        style:background-position={w.dx + "px " + w.dy + "px"}
         onwheel={(e) => changeZoom(e.deltaY > 0 ? -10 : 10)}
-        role="region"
-        aria-label={$t("Lienzo")}
-        onpointerdown={(e) => {
-          if (tool === "Mover") e.currentTarget.setPointerCapture(e.pointerId);
-        }}
-        onpointermove={(e) => {
-          if (e.buttons === 1 && tool === "Mover") {
-            dx += e.movementX;
-            dy += e.movementY;
-          }
-        }}
       >
-        {#if example}<div
-            class="sheet"
-            style:transform={"translate(" + dx + "px," + dy + "px)"}
-          >
-            <Diagram
-              bind:selected
-              {zoom}
-              {ref}
-              {label}
-              running={mode !== "Edición"}
-            />
-          </div>{/if}
+        <div
+          class="sheet"
+          style:transform={"translate(" + w.dx + "px," + w.dy + "px)"}
+        >
+          <Canvas {w} />
+        </div>
       </div>
     </article>
-    {#if right}<aside class="inspector">
-        <h2>{$t("Propiedades")}</h2>
-        {#if example}
-          {const coil = $derived(["Bobina", "KM1", "13–14"].includes(selected))}
-          <section>
-            <h3>
-              <span class="symbol">{coil ? "─▭─" : "⌖"}</span>{$t(
-                names[selected],
-              )}
-            </h3>
-            <label>
-              {$t("Referencia")}
-              {#if coil}<input maxlength="7" bind:value={ref} />{:else}<input
-                  readonly
-                  value={selected}
-                />{/if}
-            </label>
-            {#if coil}<label>
-                {$t("Tensión")}<select bind:value={voltage}>
-                  <option value="230 V CA">{$t("230 V CA")}</option><option
-                    value="24 V CC"
-                  >
-                    {$t("24 V CC")}
-                  </option><option value="400 V CA">{$t("400 V CA")}</option>
-                </select>
-              </label>
-              <label>
-                <input type="checkbox" bind:checked={label} />{$t(
-                  "Mostrar etiqueta",
-                )}
-              </label>{/if}
-          </section>
-          <section>
-            <h3>{$t("Estado de ejemplo")}</h3>
-            <div class="flex gap-2 items-center">
-              <span
-                class={[
-                  "dot",
-                  { off: mode === "Edición" || selected === "S1" },
-                ]}
-              ></span>{mode === "Edición"
-                ? $t("Sin simular")
-                : selected === "S1"
-                  ? $t("Abierto")
-                  : selected === "Bobina"
-                    ? $t("Activada")
-                    : $t("Activo")}
-            </div>
-          </section>
-          {#if coil}<section>
-              <h3>{$t("Elementos asociados")}</h3>
-              {#each [["13–14", "Contacto NA"], ["KM1", "Potencia"], ["Bobina", "Bobina"]] as [id, name]}
-                <button
-                  class={["row", { active: selected === id }]}
-                  onclick={() => {
-                    selected = id;
-                    fit();
-                  }}
-                >
-                  {id === "13–14" ? id : ref}
-                  <span class="grow">{$t(name)}</span><LocateFixed />
-                </button>
-              {/each}
-            </section>{/if}
-        {:else}<section>
-            <h3>{project}</h3>
-            {$t("Hoja vacía")}
-          </section>{/if}
-      </aside>{/if}
+    {#if right}<aside class="inspector"><Inspector {w} /></aside>{/if}
   </main>
   <footer>
     <button title={$t("Componentes")} onclick={() => (left = !left)}>
       <PanelLeft />
     </button><button onclick={() => show("Diagnóstico")}>
       <Activity />{$t("Diagnóstico")}
-    </button><i></i>{$t("Hoja 1")}<span class="grow truncate">
-      {notice ? $t(notice) + " · " + $t("Inserción pendiente") : ""}
+    </button><i></i>{w.sheet.parts.length} · {$t("Componentes")}<span
+      class="grow truncate"
+    >
+      {status}
     </span>
     <button title={$t("Propiedades")} onclick={() => (right = !right)}>
       <PanelRight />
     </button><i></i>
     <button title={$t("Reducir")} onclick={() => changeZoom(-10)}>
       <Minus />
-    </button>{zoom}%
+    </button>{w.zoom}%
     <button title={$t("Ampliar")} onclick={() => changeZoom(10)}>
       <Plus />
-    </button><button title={$t("Ajustar vista")} onclick={fit}>
+    </button><button title={$t("Ajustar vista")} onclick={() => w.fit()}>
       <Maximize />
     </button>
   </footer>
@@ -424,6 +390,13 @@
     <section>
       {#if modal === "Preferencias"}
         <h3>{$t("Apariencia")}</h3>
+        <label>
+          <input
+            type="checkbox"
+            checked={w.sound}
+            onchange={() => w.toggleSound()}
+          />{en ? "Audible indicators" : "Señales acústicas"}
+        </label>
         <label>
           {$t("Idioma")}<select bind:value={$language}>
             <option value="es" lang="es">Español</option><option
@@ -460,11 +433,8 @@
         <form
           onsubmit={(e) => {
             e.preventDefault();
-            project = draft.trim();
+            w.create(draft.trim());
             draft = "";
-            example = false;
-            mode = "Edición";
-            fit();
             dialog.close();
           }}
         >
@@ -481,20 +451,31 @@
             {$t("Crear hoja")}
           </button>
         </form>
-      {:else if modal === "Diagnóstico"}<h3>{$t("Sin análisis")}</h3>
-        {$t(
-          "La validación eléctrica todavía no está disponible. Los estados del ejemplo son ilustrativos.",
-        )}
-      {:else if modal === "Exportar"}<h3>{$t("Formatos previstos")}</h3>
+      {:else if modal === "Diagnóstico"}<h3>
+          {w.failure
+            ? status
+            : en
+              ? "Virtual simulation"
+              : "Simulación virtual"}
+        </h3>
+        <p>
+          {w.sheet.parts.length} · {$t("Componentes")} · {w.sheet.wires.length} ×
+          {$t("Cable")}
+        </p>
+        <p>
+          {en
+            ? "Discrete teaching model. No real equipment or current calculation."
+            : "Modelo didáctico discreto. Sin equipos reales ni cálculo de intensidad."}
+        </p>{:else if modal === "Exportar"}<h3>{$t("Formatos previstos")}</h3>
         PDF · SVG · PNG
         <p>{$t("La exportación estará disponible en una próxima versión.")}</p>
       {:else if modal === "Atajos de teclado"}{#each ["V · Seleccionar", "H · Mover lienzo", "G · Alternar rejilla", "0 · Ajustar vista", "Esc · Cancelar herramienta"] as line}<p>
             {$t(line)}
           </p>{/each}
       {:else}<h3>CircuitCraft</h3>
-        {$t(
-          "Prototipo de interfaz para el diseño y la simulación de automatismos eléctricos. Sin motor de cálculo.",
-        )}
+        {en
+          ? "Local simulation of electrical control circuits."
+          : "Simulación local de automatismos eléctricos."}
       {/if}
     </section>
   </dialog>

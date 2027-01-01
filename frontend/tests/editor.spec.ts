@@ -31,7 +31,9 @@ test("idioma persistente sin alterar el circuito", async ({ page }) => {
   await expect(page.getByLabel(/^Reference/)).toHaveValue("KM7");
   await expect(page.locator(".drawing")).toContainText("CONTROL");
   await page.getByPlaceholder("Search components").fill("lamp");
-  await expect(page.getByRole("button", { name: "Lamp" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Lamp", exact: true }),
+  ).toBeVisible();
   await page.reload();
   await page.getByTitle("Preferences").click();
   await page.getByRole("combobox", { name: /^Language/ }).selectOption("es");
@@ -54,9 +56,9 @@ test("las etiquetas caben en la biblioteca en ambos idiomas", async ({
       await page.setViewportSize({ width, height });
       for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme });
-        await expect(page.locator("aside details button")).toHaveCount(12);
+        await expect(page.locator("aside button[data-code]")).toHaveCount(332);
         const overflow = await page
-          .locator("aside, aside details button")
+          .locator("aside, aside button[data-code]")
           .evaluateAll((nodes) =>
             nodes
               .filter((n) => n.scrollWidth > n.clientWidth + 2)
