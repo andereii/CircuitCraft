@@ -59,10 +59,7 @@ func (d *device) panel() {
 		d.protection()
 		return
 	case 5, 6:
-		v = v || d.old.Fault || d.last.States[d.ID].Fault
-		for i := 0; i < 6; i++ {
-			v = v || d.v(i) == 99
-		}
+		v = d.trip(6)
 		d.m.Fault = v
 		if !v {
 			d.through(3)

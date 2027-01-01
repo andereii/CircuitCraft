@@ -1,6 +1,9 @@
 <script lang="ts">
   import { language, t } from "../i18n";
   import {
+    isLive,
+    isMomentary,
+    isProtection,
     item,
     width,
     offset,
@@ -56,17 +59,22 @@
     p.x = Math.round((v.x - x) / 12) * 12;
     p.y = Math.round((v.y - y) / 12) * 12;
   }
+  function actuate(p: Part) {
+    if (!isMomentary(p.Code)) {
+      w.operate(p);
+      return;
+    }
+    p.On = true;
+    held = p;
+    w.tick();
+  }
   function press(e: PointerEvent, p: Part) {
     if (w.tool === "pan" || w.palette || e.button !== 0) return;
     e.stopPropagation();
     w.selected = p.ID;
     w.wire = -1;
     if (w.running) {
-      if ([801, 802, 803, 804, 805, 1716, 1816].includes(p.Code)) {
-        p.On = true;
-        held = p;
-        w.tick();
-      } else w.operate(p);
+      actuate(p);
     } else {
       const v = point(e);
       drag = { p, x: v.x - p.x, y: v.y - p.y };
@@ -123,6 +131,9 @@
 <svelte:window
   onpointerup={release}
   onpointercancel={release}
+  onkeyup={(e) => {
+    if (e.key === "Enter" && held) release();
+  }}
   onblur={release}
 />
 <svg
@@ -218,7 +229,11 @@
         transform="translate({p.x} {p.y}) rotate({p.angle}) scale({p.scale})"
         style:color={s?.Fault
           ? "#f45259"
-          : s?.Active
+          : (
+                isProtection(p.Code)
+                  ? isLive(p, w.state.Signals[p.ID])
+                  : s?.Active
+              )
             ? "var(--green)"
             : "var(--ink)"}
       >
@@ -237,7 +252,7 @@
           onkeydown={(e) => {
             if (e.key === "Enter") {
               w.selected = p.ID;
-              if (w.running) w.operate(p);
+              if (w.running && !e.repeat) actuate(p);
             }
           }}
         >

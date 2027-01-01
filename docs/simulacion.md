@@ -18,7 +18,7 @@ Los códigos 12.26, 13.20, 13.21, 19.1–19.10 y 19.12–19.16 son herramientas.
 | Grupo | Entradas | Comportamiento y alcance |
 | --- | ---: | --- |
 | 1 · Alimentación | 21 | Fuentes de CA y CC, tierra, conversión ideal, diodo direccional y toma. |
-| 2 · Fusibles | 10 | Continuidad por polo, apertura por fallo y disparo retenido. |
+| 2 · Fusibles | 10 | Continuidad por polo, apertura por fallo y disparo retenido tras un cortocircuito. |
 | 3 · Protecciones | 15 | Disparo por cortocircuito o magnitud inyectada. Introduce carga, fuga o pico y el umbral en el inspector. El limitador señaliza el pico. |
 | 4 · Contactores | 10 | La referencia de la bobina gobierna los polos. El enclavamiento usa Referencia y Segundo KM. |
 | 5 · Motores | 14 | Presencia y orden de fases, estrella/triángulo, devanados, polaridad, pasos, freno y recorrido. El sentido se muestra con flechas. |
@@ -39,7 +39,9 @@ Los códigos 12.26, 13.20, 13.21, 19.1–19.10 y 19.12–19.16 son herramientas.
 
 ## Límites y pruebas
 
-Cada ciclo utiliza 50 ms virtuales. Las redes se resuelven hasta estabilizarse o hasta un límite de iteraciones. El estado secuencial avanza una sola vez por ciclo. Un conflicto de potenciales o una oscilación sin resolver pausa el cálculo. Detener limpia la memoria dinámica. Quita el estímulo de fallo antes de volver a arrancar.
+Cada ciclo utiliza 50 ms virtuales. Las redes se resuelven hasta estabilizarse o hasta un límite de iteraciones. El estado secuencial avanza una sola vez por ciclo. Un conflicto de potenciales o una oscilación sin resolver pausa el cálculo. Detener limpia la memoria dinámica y retira los fallos provocados y las pulsaciones hechas durante la simulación. La carga, la fuga y el límite escritos en el inspector se conservan.
+
+Una protección se dibuja en verde solo si llega tensión a sus polos. Sin tensión sigue cerrada, pero no encendida. Tras un disparo, vuelve a cerrar al quitar el fallo provocado o bajar la carga del límite. Si disparó por un cortocircuito o por Señal, queda abierta hasta que pulses **Rearmar**, o **Sustituir fusible**, y vuelve a disparar si la causa sigue presente. Si un campo numérico queda vacío o no es entero, el tiempo virtual espera hasta que lo completes.
 
 El modelo es discreto. No calcula impedancias, intensidades, temperatura, curvas de disparo, par, inercia ni caudal. Las variantes de aparatos que comparten el mismo principio pueden compartir ecuaciones e iconografía. Las máquinas neumáticas usan consignas, no un circuito de aire. La representación 3D es una proyección. GRAFCET trabaja sobre conexiones y señales locales, sin editor jerárquico. Los módulos de fabricantes son E/S virtuales, sin ejecución de firmware ni protocolos industriales.
 

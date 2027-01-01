@@ -12,15 +12,21 @@ func (d *device) phase(i int) int {
 	}
 	return -1
 }
-func (d *device) protection() {
-	// Value is an injected load or residual current in the same units as Limit.
-	trip := d.Limit > 0 && d.Value >= d.Limit || d.On || d.link() || d.old.Fault || d.last.States[d.ID].Fault
-	for i := range d.Pins {
-		if d.v(i) == 99 {
-			trip = true
-		}
-	}
 
+// trip reports whether a protection is open. An injected fault or load follows
+// its input. A short circuit or trip signal may vanish as soon as the device
+// opens, so it stays latched until the caller clears Latched.
+func (d *device) trip(poles int) bool {
+	latched := d.link() || d.old.Latched || d.last.States[d.ID].Latched
+	for i := range min(poles, d.Pins) {
+		latched = latched || d.v(i) == 99
+	}
+	d.m.Latched = latched
+	// Value is an injected load or residual current in the same units as Limit.
+	return latched || d.On || d.Limit > 0 && d.Value >= d.Limit
+}
+func (d *device) protection() {
+	trip := d.trip(d.Pins)
 	d.m.Fault = trip
 	d.m.Active = !trip
 	if !trip {
